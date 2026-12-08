@@ -18,7 +18,9 @@ def test_core_symbols_present():
     assert nc.Agent
     assert nc.Screen
     assert nc.Element
+    assert nc.AppCheck
     assert callable(nc.parse_screen)
+    assert callable(nc.check_app)
 
 
 def test_submodule_imports_still_work():

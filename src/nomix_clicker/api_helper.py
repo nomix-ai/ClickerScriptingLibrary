@@ -175,6 +175,21 @@ def get_screen_state(device_id):
     return response.json()
 
 
+def check_app(device_id, app_name):
+    """Cheap yes/no check: is app_name in the foreground?
+
+    Returns:
+        dict with matches (bool), detected_app_name (str), latency (float)
+    """
+    response = session.post(
+        f"{get_api_url()}/{device_id}/app-check",
+        json={"app_name": app_name},
+        timeout=60,
+    )
+    response.raise_for_status()
+    return response.json()
+
+
 def scroll(device_id, direction, distance=300, duration=500, *, screen=False):
     """Scroll at the current cursor position.
 
