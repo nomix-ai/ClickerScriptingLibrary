@@ -89,3 +89,17 @@ def test_close_app_succeeds_when_home_screen_matches(monkeypatch, fake_clicker):
     monkeypatch.setattr(actions_mod, "sleep", lambda s: None)
     monkeypatch.setattr(actions_mod, "check_app", lambda c, name: _check(True, detected="Home Screen"))
     assert close_app(fake_clicker, retries=1) is True
+    assert fake_clicker.switcher_modes == ["absolute"]
+    assert fake_clicker.dismisses == 1
+    assert fake_clicker.clicked == [(16384, 30000)]
+
+
+def test_close_app_stops_when_switcher_is_refused(monkeypatch, fake_clicker):
+    from nomix_clicker.actions import close_app
+    from nomix_clicker import actions as actions_mod
+
+    monkeypatch.setattr(actions_mod, "sleep", lambda s: None)
+    monkeypatch.setattr(fake_clicker, "app_switcher", lambda mode="absolute", screen=False: {"success": False})
+    monkeypatch.setattr(actions_mod, "check_app", lambda c, name: pytest.fail("no check without a gesture"))
+    assert close_app(fake_clicker, retries=2) is False
+    assert fake_clicker.dismisses == 0

@@ -178,8 +178,8 @@ open_app(clicker: Clicker, app_name: str, retries: int = 3) -> Screen | None
 # returns Screen(app_name=..., elements=[]) — call parse_screen when you need UI.
 
 close_app(clicker: Clicker, retries: int = 3) -> bool
-# Opens app switcher, dismisses the last app card, taps home (held 200 ms, as the agent does).
-# Confirms Home Screen via check_app. Returns True once confirmed, False otherwise.
+# Force-quit: POST app-switcher (absolute) → app-dismiss → home tap — same path as the
+# panel close-app rail / agent kill_app. Confirms Home Screen via check_app.
 
 find_and_click(clicker: Clicker, *keywords: str, interactive_only: bool = True) -> bool
 # Get screen + find element + tap in one call. Returns False if not found.
@@ -286,6 +286,8 @@ airplane_mode_pulse(device_id, coords)                      # POST /{id}/airplan
 # actions wait up to 250 s: the server queues a command for up to 240 s
 get_screen_state(device_id)                                 # POST /{id}/screen-state
 check_app(device_id, app_name)                              # POST /{id}/app-check
+app_switcher(device_id, mode="absolute")                    # POST /{id}/app-switcher
+app_dismiss(device_id)                                      # POST /{id}/app-dismiss
 get_stream(device_id)                                       # POST /{id}/stream (LiveKit url + subscribe-only token)
 get_screenshot(device_id)                                   # GET /{id}/screenshot
 send_media(device_id, path)                                 # POST /{id}/media (multipart, raises on HTTP errors)

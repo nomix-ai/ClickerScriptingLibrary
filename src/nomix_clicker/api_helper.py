@@ -255,6 +255,31 @@ def show_keyboard(device_id: str, *, screen: bool = False) -> dict:
     return _post_action(f"{get_api_url()}/{device_id}/keyboard/show", screen=screen)
 
 
+def app_switcher(device_id: str, mode: str = "absolute", *, screen: bool = False) -> dict:
+    """Open the iOS app switcher (same control method as the panel rail).
+
+    Args:
+        device_id: Device ID
+        mode: "absolute" (panel default) or "relative" (legacy)
+        screen: Return a fresh screen_state after the gesture
+    """
+    return _post_action(
+        f"{get_api_url()}/{device_id}/app-switcher",
+        {"mode": mode},
+        screen=screen,
+    )
+
+
+def app_dismiss(device_id: str, *, screen: bool = False) -> dict:
+    """Force-quit the foreground card in the app switcher.
+
+    Args:
+        device_id: Device ID
+        screen: Return a fresh screen_state after the gesture
+    """
+    return _post_action(f"{get_api_url()}/{device_id}/app-dismiss", screen=screen)
+
+
 def airplane_mode_pulse(device_id: str, coords: tuple[int, int]) -> dict:
     """Tap the visible Airplane Mode switch twice, 10 seconds apart, timed on the Clicker.
 
