@@ -3,11 +3,15 @@
 import pytest
 
 from nomix_clicker import chance_tap, is_ad
-from nomix_clicker.recognition import Element, Screen
+from nomix_clicker.recognition import AppCheck, Element, Screen
 
 
 def _screen(description="", elements=()):
     return Screen(app_name="App", description=description, elements=list(elements), latency=0.0)
+
+
+def _check(matches: bool, detected: str = "App", latency: float = 0.0) -> AppCheck:
+    return AppCheck(matches=matches, detected_app_name=detected, latency=latency)
 
 
 def test_is_ad_detects_keyword_in_description():
@@ -38,8 +42,11 @@ def test_open_app_goes_home_then_searches_spotlight(monkeypatch, fake_clicker):
     from nomix_clicker import actions as actions_mod
 
     monkeypatch.setattr(actions_mod, "sleep", lambda s: None)
-    monkeypatch.setattr(actions_mod, "parse_screen", lambda c: _screen())
-    assert actions_mod.open_app(fake_clicker, "App") is not None
+    monkeypatch.setattr(actions_mod, "check_app", lambda c, name: _check(True, detected=name))
+    screen = actions_mod.open_app(fake_clicker, "App")
+    assert screen is not None
+    assert screen.app_name == "App"
+    assert screen.elements == []
     assert fake_clicker.combos == [
         ["MetaLeft", "KeyH"], ["MetaLeft", "Space"], ["MetaLeft", "KeyA"], ["Backspace"], ["Enter"],
     ]
@@ -49,9 +56,9 @@ def test_open_app_goes_home_then_searches_spotlight(monkeypatch, fake_clicker):
 def test_open_app_retries_until_the_app_is_in_front(monkeypatch, fake_clicker):
     from nomix_clicker import actions as actions_mod
 
-    screens = [Screen("Home Screen", "", [], 0.0), _screen()]
+    checks = [_check(False, detected="Home Screen"), _check(True, detected="App")]
     monkeypatch.setattr(actions_mod, "sleep", lambda s: None)
-    monkeypatch.setattr(actions_mod, "parse_screen", lambda c: screens.pop(0))
+    monkeypatch.setattr(actions_mod, "check_app", lambda c, name: checks.pop(0))
     assert actions_mod.open_app(fake_clicker, "App", retries=2).app_name == "App"
     assert fake_clicker.typed == ["App", "App"]
 
@@ -61,7 +68,7 @@ def test_open_app_stops_an_attempt_when_a_step_is_refused(monkeypatch, fake_clic
 
     monkeypatch.setattr(actions_mod, "sleep", lambda s: None)
     monkeypatch.setattr(fake_clicker, "key_combo", lambda codes: {"success": False})
-    monkeypatch.setattr(actions_mod, "parse_screen", lambda c: pytest.fail("no screen without a launch"))
+    monkeypatch.setattr(actions_mod, "check_app", lambda c, name: pytest.fail("no check without a launch"))
     assert actions_mod.open_app(fake_clicker, "App", retries=2) is None
     assert fake_clicker.typed == []
 
@@ -70,6 +77,17 @@ def test_close_app_unconfirmed_when_screen_unavailable(monkeypatch, fake_clicker
     from nomix_clicker.actions import close_app
     from nomix_clicker import actions as actions_mod
 
-    monkeypatch.setattr(actions_mod, "parse_screen", lambda c: None)
+    monkeypatch.setattr(actions_mod, "check_app", lambda c, name: None)
     monkeypatch.setattr(actions_mod, "sleep", lambda s: None)
     assert close_app(fake_clicker, retries=2) is False  # never confirmed
+
+
+def test_close_app_succeeds_when_home_screen_matches(monkeypatch, fake_clicker):
+    from nomix_clicker.actions import close_app
+    from nomix_clicker import actions as actions_mod
+
+    monkeypatch.setattr(actions_mod, "sleep", lambda s: None)
+    monkeypatch.setattr(actions_mod, "check_app", lambda c, name: _check(True, detected="Home Screen"))
+    assert close_app(fake_clicker, retries=1) is True
+    assert len(fake_clicker.swipes) == 2
+    assert fake_clicker.clicked == [(16384, 30000)]

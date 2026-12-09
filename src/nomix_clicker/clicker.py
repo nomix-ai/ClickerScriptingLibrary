@@ -1,6 +1,15 @@
 from typing import Any, Literal, overload
 
-from .api_helper import double_tap, get_screenshot, key_combo, move, show_keyboard, swipe_direction, tap, type_text
+from .api_helper import (
+    double_tap,
+    get_screenshot,
+    key_combo,
+    move,
+    show_keyboard,
+    swipe_direction,
+    tap,
+    type_text,
+)
 
 SWIPE_MOVE_DURATION_MS = 300
 

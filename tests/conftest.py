@@ -10,6 +10,7 @@ class FakeClicker:
         self.clicked = []
         self.typed = []
         self.combos = []
+        self.swipes = []
 
     def click(self, coords, duration=100):
         self.clicked.append(coords)
@@ -24,6 +25,7 @@ class FakeClicker:
         return {"success": True}
 
     def swipe(self, *args, **kwargs):
+        self.swipes.append((args, kwargs))
         return {"success": True}
 
 

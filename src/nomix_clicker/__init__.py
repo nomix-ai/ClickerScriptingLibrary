@@ -26,7 +26,7 @@ from .actions import (
 from .agent import Agent
 from .clicker import Clicker
 from .environment import API_KEY, API_URL, DEVICE_ID
-from .recognition import Element, Screen, parse_screen
+from .recognition import AppCheck, Element, Screen, check_app, parse_screen
 
 try:
     __version__ = _dist_version("nomix-clicker")
@@ -39,7 +39,9 @@ __all__ = [
     "Agent",
     "Screen",
     "Element",
+    "AppCheck",
     "parse_screen",
+    "check_app",
     # actions
     "open_app",
     "close_app",

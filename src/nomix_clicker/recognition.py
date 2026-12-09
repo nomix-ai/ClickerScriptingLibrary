@@ -3,8 +3,18 @@ from dataclasses import dataclass
 
 import requests
 
+from .api_helper import check_app as request_app_check
 from .api_helper import get_screen_state
 from .clicker import Clicker
+
+
+@dataclass(frozen=True)
+class AppCheck:
+    """Result of a cheap foreground-app check."""
+
+    matches: bool
+    detected_app_name: str
+    latency: float
 
 
 @dataclass(frozen=True)
@@ -130,4 +140,45 @@ def parse_screen(device: "str | Clicker", retries: int = 3, retry_delay: float =
                 time.sleep(retry_delay)
             else:
                 print(f"ERROR: parse_screen failed after {retries} attempts: {e}")
+    return None
+
+
+def check_app(
+    device: "str | Clicker",
+    app_name: str,
+    retries: int = 3,
+    retry_delay: float = 3.0,
+) -> AppCheck | None:
+    """Ask whether app_name is in the foreground. Returns None on error.
+
+    Uses POST /{device_id}/app-check — much cheaper than parse_screen.
+    Retries transient errors the same way parse_screen does.
+    """
+    device_id = device.device_id if isinstance(device, Clicker) else device
+    print(f"Checking foreground app == '{app_name}'...")
+    for attempt in range(1, retries + 1):
+        try:
+            start = time.monotonic()
+            data = request_app_check(device_id, app_name)
+            elapsed = time.monotonic() - start
+            result = AppCheck(
+                matches=bool(data.get("matches")),
+                detected_app_name=str(data.get("detected_app_name") or ""),
+                latency=float(data.get("latency") or elapsed),
+            )
+            print(
+                f"App check done in {elapsed:.1f}s | matches={result.matches}"
+                f" | detected={result.detected_app_name or '?'}"
+            )
+            return result
+        except requests.RequestException as e:
+            status = getattr(getattr(e, "response", None), "status_code", None)
+            if status in (401, 403, 429):
+                print(f"ERROR: check_app failed with HTTP {status} — not retrying (check API key / quota).")
+                return None
+            if attempt < retries:
+                print(f"WARNING: check_app attempt {attempt}/{retries} failed: {e} — retrying in {retry_delay:.0f}s...")
+                time.sleep(retry_delay)
+            else:
+                print(f"ERROR: check_app failed after {retries} attempts: {e}")
     return None
