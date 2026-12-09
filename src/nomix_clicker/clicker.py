@@ -1,8 +1,6 @@
 from typing import Any, Literal, overload
 
 from .api_helper import (
-    app_dismiss,
-    app_switcher,
     double_tap,
     get_screenshot,
     key_combo,
@@ -137,14 +135,6 @@ class Clicker:
     def show_keyboard(self, *, screen: bool = False) -> dict:
         """Toggle the iOS on-screen keyboard, e.g. to tap emoji the hardware keyboard can't type."""
         return show_keyboard(self.device_id, screen=screen)
-
-    def app_switcher(self, mode: str = "absolute", *, screen: bool = False) -> dict:
-        """Open the iOS app switcher (panel rail / agent kill_app path)."""
-        return app_switcher(self.device_id, mode=mode, screen=screen)
-
-    def app_dismiss(self, *, screen: bool = False) -> dict:
-        """Swipe the foreground app card away in the app switcher."""
-        return app_dismiss(self.device_id, screen=screen)
 
     def get_screenshot(self):
         """Fetch the latest JPEG frame from the device stream.

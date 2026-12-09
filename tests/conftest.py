@@ -10,8 +10,7 @@ class FakeClicker:
         self.clicked = []
         self.typed = []
         self.combos = []
-        self.switcher_modes = []
-        self.dismisses = 0
+        self.swipes = []
 
     def click(self, coords, duration=100):
         self.clicked.append(coords)
@@ -26,14 +25,7 @@ class FakeClicker:
         return {"success": True}
 
     def swipe(self, *args, **kwargs):
-        return {"success": True}
-
-    def app_switcher(self, mode="absolute", *, screen=False):
-        self.switcher_modes.append(mode)
-        return {"success": True}
-
-    def app_dismiss(self, *, screen=False):
-        self.dismisses += 1
+        self.swipes.append((args, kwargs))
         return {"success": True}
 
 

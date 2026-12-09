@@ -25,9 +25,6 @@ TYPED_SETTLE_S = 3.0
 INPUT_GAP_S = 0.4
 APP_SETTLE_S = 2.0
 CLOSE_APP_TAP_MS = 200
-# Same settle as the panel close-app rail (device-controls.js CLOSE_APP_SETTLE_MS).
-CLOSE_APP_SETTLE_S = 1.5
-HOME_TAP = (16384, 30000)
 
 
 def _launch_from_spotlight(clicker: Clicker, app_name: str) -> bool:
@@ -80,19 +77,20 @@ def open_app(clicker: Clicker, app_name: str, retries: int = 3) -> Screen | None
     return None
 
 
-def _do_close_app(clicker: Clicker) -> bool:
-    # Same control path as the panel close-app rail and agent kill_app.
-    if not clicker.app_switcher(mode="absolute").get("success"):
-        return False
-    sleep(CLOSE_APP_SETTLE_S)
-    if not clicker.app_dismiss().get("success"):
-        return False
-    sleep(CLOSE_APP_SETTLE_S)
-    return bool(clicker.click(HOME_TAP, duration=CLOSE_APP_TAP_MS).get("success"))
+def _do_close_app(clicker: Clicker) -> None:
+    # Slow swipe up from bottom edge to open app switcher
+    sleep(1)
+    clicker.swipe((16384, 32767), up=4767, duration=1000)
+    sleep(5)
+    # Swipe up on the last app card to dismiss it
+    clicker.swipe((26500, 20000), up=10000, duration=300)
+    sleep(5)
+    # Tap home area to exit app switcher
+    clicker.click((16384, 30000), duration=CLOSE_APP_TAP_MS)
 
 
 def close_app(clicker: Clicker, retries: int = 3) -> bool:
-    """Force-quit via app-switcher + app-dismiss + home tap (panel/agent path).
+    """Open app switcher, dismiss the last app, then tap home.
 
     Verifies the Home Screen with a cheap app-check (not a full screen parse).
     Retries up to `retries` times if the app is still in the foreground.
@@ -100,9 +98,7 @@ def close_app(clicker: Clicker, retries: int = 3) -> bool:
     """
     for attempt in range(1, retries + 1):
         print(f"Closing app (attempt {attempt}/{retries})...")
-        if not _do_close_app(clicker):
-            print("WARNING: the Clicker did not accept a close-app step")
-            continue
+        _do_close_app(clicker)
         sleep(3)
         result = check_app(clicker, "Home Screen")
         if result and result.matches:
