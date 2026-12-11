@@ -1,6 +1,6 @@
 from typing import Any, Literal, overload
 
-from .api_helper import double_tap, get_screenshot, key_combo, move, show_keyboard, swipe_direction, tap, type_text
+from .api_helper import double_tap, get_screenshot, key_combo, move, show_keyboard, swipe_direction, tap, type_text, wake_up
 
 SWIPE_MOVE_DURATION_MS = 300
 
@@ -126,6 +126,10 @@ class Clicker:
     def show_keyboard(self, *, screen: bool = False) -> dict:
         """Toggle the iOS on-screen keyboard, e.g. to tap emoji the hardware keyboard can't type."""
         return show_keyboard(self.device_id, screen=screen)
+
+    def wake_up(self) -> dict:
+        """Recover the broadcast on the main server; skip when it is already live."""
+        return wake_up(self.device_id)
 
     def get_screenshot(self):
         """Fetch the latest JPEG frame from the device stream.
