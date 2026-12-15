@@ -84,11 +84,13 @@ def _do_close_app(clicker: Clicker) -> None:
     # Swipe up on the last app card to dismiss it
     clicker.swipe((26500, 20000), up=10000, duration=300)
     sleep(5)
+    clicker.key_combo(["Escape"])
+    sleep(HOME_SETTLE_S)
     clicker.key_combo(HOME_COMBO)
 
 
 def close_app(clicker: Clicker, retries: int = 3) -> bool:
-    """Open app switcher, dismiss the last app, then go Home with Cmd+H.
+    """Open app switcher, dismiss the last app, then press Escape and Cmd+H.
 
     Verifies the Home Screen with a cheap app-check (not a full screen parse).
     Retries up to `retries` times if the app is still in the foreground.
@@ -103,10 +105,7 @@ def close_app(clicker: Clicker, retries: int = 3) -> bool:
             print("App closed successfully.")
             return True
         if result:
-            print(
-                f"App still open after attempt {attempt} "
-                f"(screen: '{result.detected_app_name}'), retrying..."
-            )
+            print(f"WARNING: Home Screen was not confirmed after attempt {attempt}.")
         else:
             print(f"WARNING: could not verify the Home Screen after attempt {attempt}, retrying...")
     print(f"Warning: could not confirm app was closed after {retries} attempts.")
