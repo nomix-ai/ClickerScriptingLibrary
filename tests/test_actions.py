@@ -90,4 +90,5 @@ def test_close_app_succeeds_when_home_screen_matches(monkeypatch, fake_clicker):
     monkeypatch.setattr(actions_mod, "check_app", lambda c, name: _check(True, detected="Home Screen"))
     assert close_app(fake_clicker, retries=1) is True
     assert len(fake_clicker.swipes) == 2
-    assert fake_clicker.clicked == [(16384, 30000)]
+    assert fake_clicker.clicked == []
+    assert fake_clicker.combos == [["MetaLeft", "KeyH"]]

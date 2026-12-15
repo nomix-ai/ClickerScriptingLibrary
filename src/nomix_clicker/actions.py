@@ -24,7 +24,6 @@ SPOTLIGHT_SETTLE_S = 3.0
 TYPED_SETTLE_S = 3.0
 INPUT_GAP_S = 0.4
 APP_SETTLE_S = 2.0
-CLOSE_APP_TAP_MS = 200
 
 
 def _launch_from_spotlight(clicker: Clicker, app_name: str) -> bool:
@@ -85,12 +84,11 @@ def _do_close_app(clicker: Clicker) -> None:
     # Swipe up on the last app card to dismiss it
     clicker.swipe((26500, 20000), up=10000, duration=300)
     sleep(5)
-    # Tap home area to exit app switcher
-    clicker.click((16384, 30000), duration=CLOSE_APP_TAP_MS)
+    clicker.key_combo(HOME_COMBO)
 
 
 def close_app(clicker: Clicker, retries: int = 3) -> bool:
-    """Open app switcher, dismiss the last app, then tap home.
+    """Open app switcher, dismiss the last app, then go Home with Cmd+H.
 
     Verifies the Home Screen with a cheap app-check (not a full screen parse).
     Retries up to `retries` times if the app is still in the foreground.
