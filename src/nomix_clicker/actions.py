@@ -87,11 +87,13 @@ def _do_close_app(clicker: Clicker) -> None:
     sleep(5)
     clicker.click((16384, 30000), duration=CLOSE_APP_TAP_MS)
     sleep(HOME_SETTLE_S)
+    clicker.key_combo(["Escape"])
+    sleep(HOME_SETTLE_S)
     clicker.key_combo(HOME_COMBO)
 
 
 def close_app(clicker: Clicker, retries: int = 3) -> bool:
-    """Open app switcher, dismiss the last app, tap home, then press Cmd+H.
+    """Open app switcher, dismiss the last app, tap home, then press Escape and Cmd+H.
 
     Verifies the Home Screen with a cheap app-check (not a full screen parse).
     Retries up to `retries` times if the app is still in the foreground.
