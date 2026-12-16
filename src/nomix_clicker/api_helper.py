@@ -76,6 +76,11 @@ def restart(device_id):
     return _post_action(f"{get_api_url()}/{device_id}/restart")
 
 
+def wake_up(device_id: str) -> dict:
+    """Run the shared server recovery and wait for the screen broadcast to return."""
+    return _post_action(f"{get_api_url()}/{device_id}/wake-up")
+
+
 def click(device_id, duration=300, *, screen=False):
     """Click at the current cursor position.
 
