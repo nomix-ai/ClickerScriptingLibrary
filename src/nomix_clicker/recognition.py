@@ -151,6 +151,8 @@ def check_app(
 ) -> AppCheck | None:
     """Ask whether app_name is in the foreground. Returns None on error.
 
+    If the server omits the foreground name, detected_app_name is the
+    requested name on a match and an empty string otherwise.
     Uses POST /{device_id}/app-check — much cheaper than parse_screen.
     Retries transient errors the same way parse_screen does.
     """
@@ -161,9 +163,10 @@ def check_app(
             start = time.monotonic()
             data = request_app_check(device_id, app_name)
             elapsed = time.monotonic() - start
+            matches = bool(data.get("matches"))
             result = AppCheck(
-                matches=bool(data.get("matches")),
-                detected_app_name=str(data.get("detected_app_name") or ""),
+                matches=matches,
+                detected_app_name=str(data.get("detected_app_name") or (app_name if matches else "")),
                 latency=float(data.get("latency") or elapsed),
             )
             print(

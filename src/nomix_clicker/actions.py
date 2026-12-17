@@ -70,8 +70,10 @@ def open_app(clicker: Clicker, app_name: str, retries: int = 3) -> Screen | None
                 latency=result.latency,
             )
 
-        detected = result.detected_app_name if result else "None"
-        print(f"WARNING: '{app_name}' did not open (current app: '{detected}')")
+        if result is None:
+            print(f"WARNING: could not verify whether '{app_name}' opened")
+        else:
+            print(f"WARNING: '{app_name}' is not in the foreground")
 
     print(f"ERROR: Failed to open '{app_name}' after {retries} attempts.")
     return None

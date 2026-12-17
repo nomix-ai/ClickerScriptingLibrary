@@ -7,7 +7,7 @@ import requests
 from nomix_clicker import AppCheck, Clicker, check_app
 from nomix_clicker import recognition as rec
 
-PAYLOAD = {"matches": True, "detected_app_name": "Instagram", "latency": 0.2}
+PAYLOAD = {"matches": True, "latency": 0.2}
 
 
 def test_check_app_success(monkeypatch):

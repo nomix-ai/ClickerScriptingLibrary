@@ -184,7 +184,7 @@ def check_app(device_id, app_name):
     """Cheap yes/no check: is app_name in the foreground?
 
     Returns:
-        dict with matches (bool), detected_app_name (str), latency (float)
+        dict with matches (bool) and latency (float)
     """
     response = session.post(
         f"{get_api_url()}/{device_id}/app-check",
