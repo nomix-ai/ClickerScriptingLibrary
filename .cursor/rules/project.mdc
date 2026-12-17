@@ -32,9 +32,9 @@ python3 examples/notes.py
 ```
 pyproject.toml           — package metadata + dependencies (replaces requirements.txt)
 src/nomix_clicker/
-  __init__.py            — public API exports (Clicker, Agent, parse_screen, actions, ...)
+  __init__.py            — public API exports (Clicker, Agent, parse_screen, check_app, ...)
   clicker.py             — Clicker class (swipe, click, type)
-  recognition.py         — Screen, Element, parse_screen()
+  recognition.py         — Screen, Element, parse_screen(), check_app()
   actions.py             — high-level helpers (open_app, chance_tap, post_comment, etc.)
   agent.py               — Agent class (autonomous AI task runner)
   api_helper.py          — low-level HTTP calls to Nomix API (don't use directly)
@@ -55,7 +55,7 @@ Import from the top-level package (or from submodules — both work):
 
 ```python
 from nomix_clicker import (
-    Clicker, Agent, Screen, Element, parse_screen,
+    Clicker, Agent, Screen, Element, AppCheck, parse_screen, check_app,
     open_app, close_app, swipe_feed, swipe_back, is_ad, chance_tap,
     post_comment, upload_media, random_sleep, find_and_click, DEVICE_ID,
 )
@@ -127,6 +127,11 @@ screen = parse_screen(device: str | Clicker, retries: int = 3, retry_delay: floa
 # Returns None on network/timeout errors (no try/except needed in scripts).
 # Auth/quota errors (401/403/429) are not retried — fix the key or quota.
 
+check = check_app(device: str | Clicker, app_name: str, retries: int = 3, retry_delay: float = 3.0) -> AppCheck | None
+# Calls POST /{device_id}/app-check. Cheap yes/no: is app_name in the foreground?
+# Returns AppCheck(matches, detected_app_name, latency), or None on error.
+# Same retry / auth-quota rules as parse_screen.
+
 screen.app_name: str           # e.g. "Calculator"
 screen.description: str        # natural language screen description
 screen.elements: list[Element] # all detected UI elements
@@ -169,11 +174,12 @@ class Element:
 open_app(clicker: Clicker, app_name: str, retries: int = 3) -> Screen | None
 # From any screen: Home (Cmd+H), Spotlight (Cmd+Space), replaces the query with
 # app_name, Enter — the AI agent's sequence. Retries up to `retries` times.
-# Returns the parsed screen once the app is in front, or None — check `if not screen:`.
+# Confirms with check_app (cheap yes/no), not a full parse_screen. On success
+# returns Screen(app_name=..., elements=[]) — call parse_screen when you need UI.
 
 close_app(clicker: Clicker, retries: int = 3) -> bool
-# Opens app switcher, dismisses the last app card, taps home (held 200 ms, as the agent does).
-# Returns True once the Home Screen is confirmed, False otherwise.
+# Force-quit: swipe up to app switcher → swipe up on the card → home tap.
+# Confirms Home Screen via check_app.
 
 find_and_click(clicker: Clicker, *keywords: str, interactive_only: bool = True) -> bool
 # Get screen + find element + tap in one call. Returns False if not found.
@@ -279,6 +285,7 @@ scroll(device_id, direction, distance=300, duration=500)    # POST /{id}/scroll 
 airplane_mode_pulse(device_id, coords)                      # POST /{id}/airplane-mode/pulse (two taps 10 s apart, timed on the Clicker)
 # actions wait up to 250 s: the server queues a command for up to 240 s
 get_screen_state(device_id)                                 # POST /{id}/screen-state
+check_app(device_id, app_name)                              # POST /{id}/app-check
 get_stream(device_id)                                       # POST /{id}/stream (LiveKit url + subscribe-only token)
 get_screenshot(device_id)                                   # GET /{id}/screenshot
 send_media(device_id, path)                                 # POST /{id}/media (multipart, raises on HTTP errors)

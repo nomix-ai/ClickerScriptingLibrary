@@ -8,7 +8,7 @@ import requests
 
 from .api_helper import delete_media, list_media, send_media
 from .clicker import Clicker
-from .recognition import Screen, parse_screen
+from .recognition import Screen, check_app, parse_screen
 
 logger = logging.getLogger(__name__)
 
@@ -52,7 +52,8 @@ def open_app(clicker: Clicker, app_name: str, retries: int = 3) -> Screen | None
 
     Goes Home (Cmd+H), opens Spotlight (Cmd+Space), replaces its query with
     `app_name` and presses Enter — the same sequence the AI agent uses.
-    Returns the parsed screen once `app_name` is in the foreground, or None.
+    Confirms with a cheap app-check (not a full screen parse). On success returns
+    a Screen with app_name set and empty elements — call parse_screen for UI.
     """
     for attempt in range(1, retries + 1):
         print(f"Opening '{app_name}' via Spotlight (attempt {attempt}/{retries})...")
@@ -60,11 +61,19 @@ def open_app(clicker: Clicker, app_name: str, retries: int = 3) -> Screen | None
             print("WARNING: the Clicker did not accept a Spotlight step")
             continue
 
-        screen = parse_screen(clicker)
-        if screen and app_name.lower() in screen.app_name.lower():
-            return screen
+        result = check_app(clicker, app_name)
+        if result and result.matches:
+            return Screen(
+                app_name=result.detected_app_name or app_name,
+                description="",
+                elements=[],
+                latency=result.latency,
+            )
 
-        print(f"WARNING: '{app_name}' did not open (current app: '{screen.app_name if screen else 'None'}')")
+        if result is None:
+            print(f"WARNING: could not verify whether '{app_name}' opened")
+        else:
+            print(f"WARNING: '{app_name}' is not in the foreground")
 
     print(f"ERROR: Failed to open '{app_name}' after {retries} attempts.")
     return None
@@ -78,14 +87,19 @@ def _do_close_app(clicker: Clicker) -> None:
     # Swipe up on the last app card to dismiss it
     clicker.swipe((26500, 20000), up=10000, duration=300)
     sleep(5)
-    # Tap home area to exit app switcher
     clicker.click((16384, 30000), duration=CLOSE_APP_TAP_MS)
+    sleep(HOME_SETTLE_S)
+    clicker.key_combo(["Escape"])
+    sleep(HOME_SETTLE_S)
+    clicker.key_combo(["Escape"])
+    sleep(HOME_SETTLE_S)
+    clicker.key_combo(HOME_COMBO)
 
 
 def close_app(clicker: Clicker, retries: int = 3) -> bool:
-    """Open app switcher, dismiss the last app, then tap home.
+    """Open app switcher, dismiss the last app, tap home, then press Escape twice and Cmd+H.
 
-    Verifies the device returned to the Home Screen after closing.
+    Verifies the Home Screen with a cheap app-check (not a full screen parse).
     Retries up to `retries` times if the app is still in the foreground.
     Returns True if the Home Screen is confirmed, False otherwise.
     """
@@ -93,12 +107,12 @@ def close_app(clicker: Clicker, retries: int = 3) -> bool:
         print(f"Closing app (attempt {attempt}/{retries})...")
         _do_close_app(clicker)
         sleep(3)
-        screen = parse_screen(clicker)
-        if screen and screen.app_name.lower() == "home screen":
+        result = check_app(clicker, "Home Screen")
+        if result and result.matches:
             print("App closed successfully.")
             return True
-        if screen:
-            print(f"App still open after attempt {attempt} (screen: '{screen.app_name}'), retrying...")
+        if result:
+            print(f"WARNING: Home Screen was not confirmed after attempt {attempt}.")
         else:
             print(f"WARNING: could not verify the Home Screen after attempt {attempt}, retrying...")
     print(f"Warning: could not confirm app was closed after {retries} attempts.")
