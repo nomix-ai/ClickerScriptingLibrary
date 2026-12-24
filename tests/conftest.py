@@ -11,6 +11,15 @@ class FakeClicker:
         self.typed = []
         self.combos = []
         self.swipes = []
+        self.app_actions = []
+
+    def app_switcher(self) -> dict:
+        self.app_actions.append("app-switcher")
+        return {"success": True}
+
+    def dismiss_app(self) -> dict:
+        self.app_actions.append("app-dismiss")
+        return {"success": True}
 
     def click(self, coords, duration=100):
         self.clicked.append(coords)

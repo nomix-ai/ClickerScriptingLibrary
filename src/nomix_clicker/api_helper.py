@@ -135,6 +135,14 @@ def double_tap(
     return _post_action(f"{get_api_url()}/{device_id}/double-tap", payload, screen=screen)
 
 
+def app_switcher(device_id: str, *, screen: bool = False) -> dict:
+    return _post_action(f"{get_api_url()}/{device_id}/app-switcher", {"mode": "absolute"}, screen=screen)
+
+
+def dismiss_app(device_id: str, *, screen: bool = False) -> dict:
+    return _post_action(f"{get_api_url()}/{device_id}/app-dismiss", screen=screen)
+
+
 def swipe_direction(
     device_id: str, direction: str, *, distance: str | None = None, screen: bool = False,
 ) -> dict:

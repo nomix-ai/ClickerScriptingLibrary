@@ -1,6 +1,6 @@
 from typing import Any, Literal, overload
 
-from .api_helper import double_tap, get_screenshot, key_combo, move, show_keyboard, swipe_direction, tap, type_text, wake_up
+from .api_helper import app_switcher, dismiss_app, double_tap, get_screenshot, key_combo, move, show_keyboard, swipe_direction, tap, type_text, wake_up
 
 SWIPE_MOVE_DURATION_MS = 300
 
@@ -65,6 +65,12 @@ class Clicker:
         if isinstance(coords, str):
             return swipe_direction(self.device_id, coords, *args, **kwargs)
         return swipe_from(self.device_id, coords, *args, **kwargs)
+
+    def app_switcher(self, *, screen: bool = False) -> dict:
+        return app_switcher(self.device_id, screen=screen)
+
+    def dismiss_app(self, *, screen: bool = False) -> dict:
+        return dismiss_app(self.device_id, screen=screen)
 
     def click(
         self,

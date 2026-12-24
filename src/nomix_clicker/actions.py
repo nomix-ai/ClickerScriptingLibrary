@@ -24,6 +24,7 @@ SPOTLIGHT_SETTLE_S = 3.0
 TYPED_SETTLE_S = 3.0
 INPUT_GAP_S = 0.4
 APP_SETTLE_S = 2.0
+CLOSE_APP_SETTLE_S = 1.5
 CLOSE_APP_TAP_MS = 200
 
 
@@ -79,43 +80,29 @@ def open_app(clicker: Clicker, app_name: str, retries: int = 3) -> Screen | None
     return None
 
 
-def _do_close_app(clicker: Clicker) -> None:
-    # Slow swipe up from bottom edge to open app switcher
-    sleep(1)
-    clicker.swipe((16384, 32767), up=4767, duration=1000)
-    sleep(5)
-    # Swipe up on the last app card to dismiss it
-    clicker.swipe((26500, 20000), up=10000, duration=300)
-    sleep(5)
-    clicker.click((16384, 30000), duration=CLOSE_APP_TAP_MS)
-    sleep(HOME_SETTLE_S)
-    clicker.key_combo(["Escape"])
-    sleep(HOME_SETTLE_S)
-    clicker.key_combo(["Escape"])
-    sleep(HOME_SETTLE_S)
-    clicker.key_combo(HOME_COMBO)
+def _do_close_app(clicker: Clicker) -> bool:
+    result = clicker.app_switcher()
+    if result.get("code") == -32602 and result.get("outcome") == "not_sent":
+        result = clicker.swipe((16384, 32767), up=4767, duration=1000)
+    if not result.get("success"):
+        return False
+    sleep(CLOSE_APP_SETTLE_S)
+    if not clicker.dismiss_app().get("success"):
+        return False
+    sleep(CLOSE_APP_SETTLE_S)
+    return bool(clicker.click((16384, 30000), duration=CLOSE_APP_TAP_MS).get("success"))
 
 
 def close_app(clicker: Clicker, retries: int = 3) -> bool:
-    """Open app switcher, dismiss the last app, tap home, then press Escape twice and Cmd+H.
-
-    Verifies the Home Screen with a cheap app-check (not a full screen parse).
-    Retries up to `retries` times if the app is still in the foreground.
-    Returns True if the Home Screen is confirmed, False otherwise.
-    """
-    for attempt in range(1, retries + 1):
-        print(f"Closing app (attempt {attempt}/{retries})...")
-        _do_close_app(clicker)
+    """Dismiss one app and check for the Home Screen up to `retries` times."""
+    if retries < 1 or not _do_close_app(clicker):
+        return False
+    for attempt in range(retries):
         sleep(3)
         result = check_app(clicker, "Home Screen")
         if result and result.matches:
-            print("App closed successfully.")
             return True
-        if result:
-            print(f"WARNING: Home Screen was not confirmed after attempt {attempt}.")
-        else:
-            print(f"WARNING: could not verify the Home Screen after attempt {attempt}, retrying...")
-    print(f"Warning: could not confirm app was closed after {retries} attempts.")
+        logger.warning("Home Screen not confirmed on check %d of %d", attempt + 1, retries)
     return False
 
 
