@@ -79,7 +79,8 @@ def test_close_app_unconfirmed_when_screen_unavailable(monkeypatch, fake_clicker
 
     monkeypatch.setattr(actions_mod, "check_app", lambda c, name: None)
     monkeypatch.setattr(actions_mod, "sleep", lambda s: None)
-    assert close_app(fake_clicker, retries=2) is False  # never confirmed
+    assert close_app(fake_clicker, retries=2) is False
+    assert fake_clicker.app_actions == ["app-switcher", "app-dismiss"]
 
 
 def test_close_app_succeeds_when_home_screen_matches(monkeypatch, fake_clicker):
@@ -89,6 +90,7 @@ def test_close_app_succeeds_when_home_screen_matches(monkeypatch, fake_clicker):
     monkeypatch.setattr(actions_mod, "sleep", lambda s: None)
     monkeypatch.setattr(actions_mod, "check_app", lambda c, name: _check(True, detected="Home Screen"))
     assert close_app(fake_clicker, retries=1) is True
-    assert len(fake_clicker.swipes) == 2
+    assert fake_clicker.app_actions == ["app-switcher", "app-dismiss"]
+    assert fake_clicker.swipes == []
     assert fake_clicker.clicked == [(16384, 30000)]
-    assert fake_clicker.combos == [["Escape"], ["Escape"], ["MetaLeft", "KeyH"]]
+    assert fake_clicker.combos == []
